@@ -1,4 +1,4 @@
-"""Site AutoScan AI (local). Lancement depuis la racine du projet : python app/app.py
+"""Site AutoScan AI. Lancement depuis la racine du projet : python app/app.py
 puis ouvrir http://127.0.0.1:5000
 """
 import io
