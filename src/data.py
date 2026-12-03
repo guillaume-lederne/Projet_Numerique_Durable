@@ -80,11 +80,12 @@ class VehicleDataset(Dataset):
         self.transform = transform
         # Cache mémoire : chaque photo est décodée et réduite une seule fois (gain de temps CPU)
         self.cache = {}
+        self.cache_size = int(cfg["image_size"] * 1.25)
 
     def _load(self, path):
         if path not in self.cache:
             img = open_rgb(os.path.join(ROOT, path))
-            img.thumbnail((256, 256))
+            img.thumbnail((self.cache_size, self.cache_size))
             self.cache[path] = img
         return self.cache[path]
 

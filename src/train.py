@@ -6,6 +6,7 @@ import os
 import random
 import sys
 import time
+from collections import Counter
 
 import numpy as np
 import torch
@@ -23,12 +24,13 @@ def set_seed(seed):
     torch.manual_seed(seed)
 
 
-def run_epoch(model, loader, criterion, optimizer=None):
+def run_epoch(model, loader, criterion, device, optimizer=None):
     training = optimizer is not None
     model.train(training)
     total, correct, loss_sum = 0, 0, 0.0
     with torch.set_grad_enabled(training):
         for x, y in loader:
+            x, y = x.to(device), y.to(device)
             out = model(x)
             loss = criterion(out, y)
             if training:
@@ -44,7 +46,11 @@ def run_epoch(model, loader, criterion, optimizer=None):
 def main():
     cfg = load_config()
     set_seed(cfg["seed"])
-    torch.set_num_threads(cfg["num_threads"])
+    if cfg.get("num_threads"):  # 0 = tous les cœurs disponibles
+        torch.set_num_threads(cfg["num_threads"])
+    # GPU NVIDIA utilisé automatiquement s'il est disponible (PyTorch CUDA installé), sinon CPU
+    device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+    print(f"Calcul sur : {device} ({torch.get_num_threads()} threads CPU)")
     size = cfg["image_size"]
 
     train_ds = VehicleDataset(cfg, "train", train_transform(size))
@@ -54,9 +60,14 @@ def main():
     val_dl = DataLoader(val_ds, batch_size=cfg["batch_size"])
     print(f"Images : train={len(train_ds)} val={len(val_ds)}")
 
-    model = AutoScanCNN(len(cfg["classes"]), cfg["dropout"])
+    model = AutoScanCNN(len(cfg["classes"]), cfg["dropout"]).to(device)
     print(f"Paramètres entraînables : {count_parameters(model):,}")
-    criterion = nn.CrossEntropyLoss(label_smoothing=0.1)
+    # Pondération des classes (inverse de leur fréquence) pour compenser le déséquilibre
+    counts = Counter(item["label"] for item in train_ds.items)
+    print("Images d'entraînement par classe :", dict(counts))
+    weights = torch.tensor([len(train_ds) / (len(cfg["classes"]) * counts[c]) for c in cfg["classes"]],
+                           dtype=torch.float32, device=device)
+    criterion = nn.CrossEntropyLoss(weight=weights, label_smoothing=0.1)
     optimizer = torch.optim.AdamW(model.parameters(), lr=cfg["learning_rate"],
                                   weight_decay=cfg["weight_decay"])
     scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(optimizer, T_max=cfg["epochs"])
@@ -65,16 +76,16 @@ def main():
     model_path = os.path.join(ROOT, cfg["model_path"])
     t0 = time.time()
     for epoch in range(1, cfg["epochs"] + 1):
-        tr_loss, tr_acc = run_epoch(model, train_dl, criterion, optimizer)
-        va_loss, va_acc = run_epoch(model, val_dl, criterion)
+        tr_loss, tr_acc = run_epoch(model, train_dl, criterion, device, optimizer)
+        va_loss, va_acc = run_epoch(model, val_dl, criterion, device)
         scheduler.step()
         history.append({"epoch": epoch, "train_loss": tr_loss, "train_acc": tr_acc,
                         "val_loss": va_loss, "val_acc": va_acc})
         if va_acc >= best_acc:  # on garde le meilleur modèle sur la validation
             best_acc = va_acc
-            torch.save({"state_dict": model.state_dict(), "classes": cfg["classes"],
+            torch.save({"state_dict": {k: v.cpu() for k, v in model.state_dict().items()}, "classes": cfg["classes"],
                         "image_size": size, "dropout": cfg["dropout"], "epoch": epoch}, model_path)
-        print(f"Époque {epoch:02d}  train {tr_loss:.3f}/{tr_acc:.2%}  val {va_loss:.3f}/{va_acc:.2%}")
+        print(f"Époque {epoch:02d}/{cfg['epochs']}  train {tr_loss:.3f}/{tr_acc:.2%}  val {va_loss:.3f}/{va_acc:.2%}")
 
     duration = time.time() - t0
     os.makedirs(os.path.join(ROOT, "results"), exist_ok=True)

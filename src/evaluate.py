@@ -22,7 +22,8 @@ from predict import Predictor  # noqa: E402
 
 def main():
     cfg = load_config()
-    torch.set_num_threads(cfg["num_threads"])
+    if cfg.get("num_threads"):
+        torch.set_num_threads(cfg["num_threads"])
     res = os.path.join(ROOT, "results")
     pred = Predictor()
     classes = pred.classes
