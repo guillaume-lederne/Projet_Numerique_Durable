@@ -73,14 +73,19 @@
 
 <section id="modele" class="text">
   <h2>Le modèle</h2>
-  <p>C'est un réseau convolutif volontairement petit&nbsp;: quatre blocs de convolutions, un pooling global et une seule couche dense à la fin, soit {{ n_params }} paramètres. Les images sont réduites en 128&nbsp;×&nbsp;128 pixels avant d'être analysées.</p>
+  {% if arch == 'mobilenet_v3_small' %}
+  <p>Plutôt que d'entraîner un réseau de zéro, on est parti de <strong>MobileNetV3-Small</strong>, un petit réseau conçu pour les téléphones et déjà entraîné par d'autres sur ImageNet (1,2 million d'images). Il sait déjà reconnaître des formes, des roues ou des vitres&nbsp;: on a gardé tout ça tel quel et on n'a réentraîné que sa dernière partie, celle qui décide entre bus, voiture, moto et camion. Le modèle complet fait {{ n_params }} paramètres, et les images sont réduites en {{ image_size }}&nbsp;×&nbsp;{{ image_size }} pixels avant d'être analysées.</p>
+  <p>Notre premier essai, un petit réseau convolutif entraîné de zéro, plafonnait à 78&nbsp;% de bonnes réponses après 14 minutes d'entraînement. Réutiliser un modèle existant a donné de meilleurs résultats pour beaucoup moins de calcul.</p>
+  {% else %}
+  <p>C'est un réseau convolutif volontairement petit&nbsp;: quatre blocs de convolutions, un pooling global et une seule couche dense à la fin, soit {{ n_params }} paramètres. Les images sont réduites en {{ image_size }}&nbsp;×&nbsp;{{ image_size }} pixels avant d'être analysées.</p>
+  {% endif %}
   <p>On l'a entraîné sur le jeu de données public <a href="https://www.kaggle.com/datasets/kaggleashwin/vehicle-type-recognition" target="_blank" rel="noopener">Vehicle Type Recognition</a> de Kaggle (400 photos).</p>
 
   {% if metrics %}
   <table class="specs">
     <tr><th>Bonnes réponses sur le jeu de test</th><td>{{ "%.1f"|format(metrics.test_accuracy * 100) }}&nbsp;%</td></tr>
     <tr><th>Temps par image (CPU)</th><td>{{ metrics.inference_ms_per_image_cpu }}&nbsp;ms</td></tr>
-    <tr><th>Durée de l'entraînement (CPU, 2 cœurs)</th><td>{{ (metrics.training_time_s / 60)|round|int }}&nbsp;min</td></tr>
+    <tr><th>Durée de l'entraînement (CPU, sans carte graphique)</th><td>{% if metrics.training_time_s < 120 %}{{ metrics.training_time_s|round|int }}&nbsp;s{% else %}{{ (metrics.training_time_s / 60)|round|int }}&nbsp;min{% endif %}</td></tr>
     <tr><th>Paramètres</th><td>{{ n_params }}</td></tr>
   </table>
 

@@ -49,6 +49,8 @@ def index():
         img_count=len(IMG_FILES),
         classes=list(dict.fromkeys(predictor.classes_fr.get(c, c) for c in predictor.classes)),
         n_params=f"{N_PARAMS:,}".replace(",", " "),
+        arch=predictor.arch,
+        image_size=predictor.image_size,
     )
 
 

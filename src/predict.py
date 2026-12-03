@@ -8,7 +8,7 @@ import torch
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from data import ROOT, eval_transform, load_config, open_rgb  # noqa: E402
-from model import AutoScanCNN  # noqa: E402
+from model import build_model  # noqa: E402
 
 
 class Predictor:
@@ -17,10 +17,12 @@ class Predictor:
         self.classes_fr = cfg["classes_fr"]
         ckpt = torch.load(model_path or os.path.join(ROOT, cfg["model_path"]), map_location="cpu")
         self.classes = ckpt["classes"]
-        self.model = AutoScanCNN(len(self.classes), ckpt["dropout"])
+        self.arch = ckpt.get("arch", "cnn")
+        self.model = build_model(self.arch, len(self.classes), ckpt["dropout"], pretrained=False)
         self.model.load_state_dict(ckpt["state_dict"])
         self.model.eval()
-        self.transform = eval_transform(ckpt["image_size"])
+        self.image_size = ckpt["image_size"]
+        self.transform = eval_transform(self.image_size)
 
     @torch.no_grad()
     def predict(self, image):

@@ -37,5 +37,20 @@ class AutoScanCNN(nn.Module):
         return self.classifier(self.pool(self.features(x)))
 
 
-def count_parameters(model):
-    return sum(p.numel() for p in model.parameters() if p.requires_grad)
+def build_model(arch, num_classes, dropout=0.4, pretrained=True):
+    """arch = "cnn" (notre petit réseau, entraîné de zéro) ou "mobilenet_v3_small"
+    (réseau pré-entraîné sur ImageNet : on gèle ses couches et on ne réentraîne que la fin)."""
+    if arch == "cnn":
+        return AutoScanCNN(num_classes, dropout)
+    if arch == "mobilenet_v3_small":
+        from torchvision.models import MobileNet_V3_Small_Weights, mobilenet_v3_small
+        m = mobilenet_v3_small(weights=MobileNet_V3_Small_Weights.DEFAULT if pretrained else None)
+        for p in m.features.parameters():
+            p.requires_grad = False
+        m.classifier[3] = nn.Linear(m.classifier[3].in_features, num_classes)
+        return m
+    raise ValueError(f"Architecture inconnue : {arch}")
+
+
+def count_parameters(model, trainable_only=True):
+    return sum(p.numel() for p in model.parameters() if p.requires_grad or not trainable_only)

@@ -1,8 +1,8 @@
 classe       précision    rappel      f1    n
-Bus              0.846     0.733   0.786   15
-Voiture          0.750     0.800   0.774   15
-Moto             1.000     0.867   0.929   15
-Camion           0.611     0.733   0.667   15
+Bus              1.000     0.867   0.929   15
+Voiture          0.938     1.000   0.968   15
+Moto             1.000     0.933   0.966   15
+Camion           0.824     0.933   0.875   15
 
-Exactitude (accuracy) test : 0.783 sur 60 images
-Temps moyen d'inférence CPU (chargement image compris) : 40.1 ms/image
+Exactitude (accuracy) test : 0.933 sur 60 images
+Temps moyen d'inférence CPU (chargement image compris) : 51.1 ms/image

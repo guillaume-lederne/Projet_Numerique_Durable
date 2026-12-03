@@ -1,55 +1,55 @@
 {
-  "test_accuracy": 0.7833,
+  "test_accuracy": 0.9333,
   "per_class": {
     "Bus": {
-      "precision": 0.846,
-      "recall": 0.733,
-      "f1": 0.786,
-      "support": 15
-    },
-    "Voiture": {
-      "precision": 0.75,
-      "recall": 0.8,
-      "f1": 0.774,
-      "support": 15
-    },
-    "Moto": {
       "precision": 1.0,
       "recall": 0.867,
       "f1": 0.929,
       "support": 15
     },
+    "Voiture": {
+      "precision": 0.938,
+      "recall": 1.0,
+      "f1": 0.968,
+      "support": 15
+    },
+    "Moto": {
+      "precision": 1.0,
+      "recall": 0.933,
+      "f1": 0.966,
+      "support": 15
+    },
     "Camion": {
-      "precision": 0.611,
-      "recall": 0.733,
-      "f1": 0.667,
+      "precision": 0.824,
+      "recall": 0.933,
+      "f1": 0.875,
       "support": 15
     }
   },
   "confusion_matrix": [
     [
-      11,
-      0,
-      0,
-      4
-    ],
-    [
-      0,
-      12,
-      0,
-      3
-    ],
-    [
-      1,
-      1,
       13,
+      0,
+      0,
+      2
+    ],
+    [
+      0,
+      15,
+      0,
       0
     ],
     [
-      1,
-      3,
       0,
-      11
+      0,
+      14,
+      1
+    ],
+    [
+      0,
+      1,
+      0,
+      14
     ]
   ],
   "labels": [
@@ -58,7 +58,7 @@
     "Moto",
     "Camion"
   ],
-  "inference_ms_per_image_cpu": 40.1,
-  "best_val_acc": 0.8333333333333334,
-  "training_time_s": 854.2
+  "inference_ms_per_image_cpu": 51.1,
+  "best_val_acc": 0.9666666666666667,
+  "training_time_s": 51.2
 }

@@ -15,7 +15,7 @@ from torch.utils.data import DataLoader
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from data import ROOT, VehicleDataset, eval_transform, load_config, train_transform  # noqa: E402
-from model import AutoScanCNN, count_parameters  # noqa: E402
+from model import build_model, count_parameters  # noqa: E402
 
 
 def set_seed(seed):
@@ -27,6 +27,10 @@ def set_seed(seed):
 def run_epoch(model, loader, criterion, device, optimizer=None):
     training = optimizer is not None
     model.train(training)
+    # Couches gelées (modèle pré-entraîné) : on fige aussi leurs statistiques de normalisation
+    for m in model.modules():
+        if isinstance(m, nn.BatchNorm2d) and not any(p.requires_grad for p in m.parameters()):
+            m.eval()
     total, correct, loss_sum = 0, 0, 0.0
     with torch.set_grad_enabled(training):
         for x, y in loader:
@@ -60,15 +64,17 @@ def main():
     val_dl = DataLoader(val_ds, batch_size=cfg["batch_size"])
     print(f"Images : train={len(train_ds)} val={len(val_ds)}")
 
-    model = AutoScanCNN(len(cfg["classes"]), cfg["dropout"]).to(device)
-    print(f"Paramètres entraînables : {count_parameters(model):,}")
+    arch = cfg.get("arch", "cnn")
+    model = build_model(arch, len(cfg["classes"]), cfg["dropout"]).to(device)
+    print(f"Modèle : {arch} - paramètres : {count_parameters(model, False):,} "
+          f"dont entraînables : {count_parameters(model):,}")
     # Pondération des classes (inverse de leur fréquence) pour compenser le déséquilibre
     counts = Counter(item["label"] for item in train_ds.items)
     print("Images d'entraînement par classe :", dict(counts))
     weights = torch.tensor([len(train_ds) / (len(cfg["classes"]) * counts[c]) for c in cfg["classes"]],
                            dtype=torch.float32, device=device)
     criterion = nn.CrossEntropyLoss(weight=weights, label_smoothing=0.1)
-    optimizer = torch.optim.AdamW(model.parameters(), lr=cfg["learning_rate"],
+    optimizer = torch.optim.AdamW([p for p in model.parameters() if p.requires_grad], lr=cfg["learning_rate"],
                                   weight_decay=cfg["weight_decay"])
     scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(optimizer, T_max=cfg["epochs"])
 
@@ -84,7 +90,7 @@ def main():
         if va_acc >= best_acc:  # on garde le meilleur modèle sur la validation
             best_acc = va_acc
             torch.save({"state_dict": {k: v.cpu() for k, v in model.state_dict().items()}, "classes": cfg["classes"],
-                        "image_size": size, "dropout": cfg["dropout"], "epoch": epoch}, model_path)
+                        "arch": arch, "image_size": size, "dropout": cfg["dropout"], "epoch": epoch}, model_path)
         print(f"Époque {epoch:02d}/{cfg['epochs']}  train {tr_loss:.3f}/{tr_acc:.2%}  val {va_loss:.3f}/{va_acc:.2%}")
 
     duration = time.time() - t0
