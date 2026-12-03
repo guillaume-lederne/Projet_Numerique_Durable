@@ -1,0 +1,35 @@
+digraph G {
+  graph [rankdir=TB, fontname="Arial", fontsize=20, label="AutoScan AI - Schéma de l'infrastructure (bureaux)\n ", labelloc=t, nodesep=0.5, ranksep=0.7, bgcolor="white"];
+  node [fontname="Arial", fontsize=12, shape=box, style="rounded,filled", fillcolor="#F3F5F8", color="#12202F"];
+  edge [fontname="Arial", fontsize=10, color="#4A5566"];
+
+  internet [label="Internet\n(clients : péages, parkings, collectivités\nenvoient les photos à l'API)", shape=ellipse, fillcolor="#FFF4CC"];
+  box [label="Box fibre pro opérateur\n(IP fixe)"];
+  gw [label="Passerelle / pare-feu\nUbiquiti UniFi Cloud Gateway Ultra\n(VPN, IDS/IPS)", fillcolor="#E3EEF9"];
+  sw [label="Switch Ubiquiti USW-Lite-16-PoE\n16 ports 1 GbE dont 8 PoE+", fillcolor="#E3EEF9"];
+
+  subgraph cluster_baie {
+    label="Local technique (24 h/24, 7 j/7)"; style="rounded,dashed"; color="#B42318"; fontcolor="#B42318";
+    srv [label="Serveur d'inférence\nDell PowerEdge R360\nXeon E-2436, 32 Go, 2×480 Go SSD\nAPI AutoScan (CNN)", fillcolor="#DDF1E8"];
+    nas [label="NAS Synology DS923+\n4 × 6 To (RAID 5)\nsauvegardes modèle, code, données", fillcolor="#DDF1E8"];
+    ups [label="Onduleur APC Smart-UPS\nSMT1500RMI2UC", fillcolor="#FDE7E5"];
+  }
+
+  subgraph cluster_bureau {
+    label="Open space (lun-ven 9h-18h)"; style="rounded,dashed"; color="#0B6E4F"; fontcolor="#0B6E4F";
+    ap [label="Point d'accès Wi-Fi 6\nUbiquiti U6+ (PoE)"];
+    pc [label="5 × Lenovo ThinkPad E14 Gen 6\n(Core Ultra 5, 16 Go, 512 Go)\n+ 8 écrans Dell P2425H"];
+    prn [label="Imprimante HP LaserJet Pro 4002dn"];
+  }
+
+  internet -> box [label="fibre"];
+  box -> gw [label="Ethernet"];
+  gw -> sw [label="LAN 1 GbE"];
+  sw -> srv; sw -> nas; sw -> prn [label="Ethernet"];
+  sw -> ap [label="PoE"];
+  ap -> pc [label="Wi-Fi 6", style=dashed];
+  srv -> nas [label="sauvegarde nocturne", style=dotted, constraint=false];
+  ups -> srv [label="alimentation secourue", style=bold, color="#B42318"];
+  ups -> nas [style=bold, color="#B42318"];
+  ups -> sw [style=bold, color="#B42318"];
+}

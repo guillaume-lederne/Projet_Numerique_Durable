@@ -1,0 +1,15 @@
+{
+  "seed": 42,
+  "data_dir": "data/Dataset",
+  "classes": ["Bus", "Car", "Motorcycle", "Truck"],
+  "classes_fr": {"Bus": "Bus", "Car": "Voiture", "Motorcycle": "Moto", "Truck": "Camion"},
+  "split": {"train": 0.70, "val": 0.15, "test": 0.15},
+  "image_size": 128,
+  "batch_size": 32,
+  "epochs": 60,
+  "learning_rate": 0.001,
+  "weight_decay": 0.0001,
+  "dropout": 0.4,
+  "num_threads": 2,
+  "model_path": "models/autoscan_cnn.pt"
+}

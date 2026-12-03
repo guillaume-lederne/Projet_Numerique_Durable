@@ -1,0 +1,89 @@
+"""Entraînement du CNN AutoScan AI.
+Lancement depuis la racine du projet : python src/train.py
+"""
+import json
+import os
+import random
+import sys
+import time
+
+import numpy as np
+import torch
+import torch.nn as nn
+from torch.utils.data import DataLoader
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from data import ROOT, VehicleDataset, eval_transform, load_config, train_transform  # noqa: E402
+from model import AutoScanCNN, count_parameters  # noqa: E402
+
+
+def set_seed(seed):
+    random.seed(seed)
+    np.random.seed(seed)
+    torch.manual_seed(seed)
+
+
+def run_epoch(model, loader, criterion, optimizer=None):
+    training = optimizer is not None
+    model.train(training)
+    total, correct, loss_sum = 0, 0, 0.0
+    with torch.set_grad_enabled(training):
+        for x, y in loader:
+            out = model(x)
+            loss = criterion(out, y)
+            if training:
+                optimizer.zero_grad()
+                loss.backward()
+                optimizer.step()
+            loss_sum += loss.item() * x.size(0)
+            correct += (out.argmax(1) == y).sum().item()
+            total += x.size(0)
+    return loss_sum / total, correct / total
+
+
+def main():
+    cfg = load_config()
+    set_seed(cfg["seed"])
+    torch.set_num_threads(cfg["num_threads"])
+    size = cfg["image_size"]
+
+    train_ds = VehicleDataset(cfg, "train", train_transform(size))
+    val_ds = VehicleDataset(cfg, "val", eval_transform(size))
+    g = torch.Generator().manual_seed(cfg["seed"])
+    train_dl = DataLoader(train_ds, batch_size=cfg["batch_size"], shuffle=True, generator=g)
+    val_dl = DataLoader(val_ds, batch_size=cfg["batch_size"])
+    print(f"Images : train={len(train_ds)} val={len(val_ds)}")
+
+    model = AutoScanCNN(len(cfg["classes"]), cfg["dropout"])
+    print(f"Paramètres entraînables : {count_parameters(model):,}")
+    criterion = nn.CrossEntropyLoss(label_smoothing=0.1)
+    optimizer = torch.optim.AdamW(model.parameters(), lr=cfg["learning_rate"],
+                                  weight_decay=cfg["weight_decay"])
+    scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(optimizer, T_max=cfg["epochs"])
+
+    history, best_acc = [], 0.0
+    model_path = os.path.join(ROOT, cfg["model_path"])
+    t0 = time.time()
+    for epoch in range(1, cfg["epochs"] + 1):
+        tr_loss, tr_acc = run_epoch(model, train_dl, criterion, optimizer)
+        va_loss, va_acc = run_epoch(model, val_dl, criterion)
+        scheduler.step()
+        history.append({"epoch": epoch, "train_loss": tr_loss, "train_acc": tr_acc,
+                        "val_loss": va_loss, "val_acc": va_acc})
+        if va_acc >= best_acc:  # on garde le meilleur modèle sur la validation
+            best_acc = va_acc
+            torch.save({"state_dict": model.state_dict(), "classes": cfg["classes"],
+                        "image_size": size, "dropout": cfg["dropout"], "epoch": epoch}, model_path)
+        print(f"Époque {epoch:02d}  train {tr_loss:.3f}/{tr_acc:.2%}  val {va_loss:.3f}/{va_acc:.2%}")
+
+    duration = time.time() - t0
+    os.makedirs(os.path.join(ROOT, "results"), exist_ok=True)
+    with open(os.path.join(ROOT, "results", "history.json"), "w") as f:
+        json.dump({"history": history, "best_val_acc": best_acc,
+                   "training_time_s": round(duration, 1)}, f, indent=2)
+    print(f"Meilleure précision validation : {best_acc:.2%}  -  durée {duration:.0f} s")
+    print(f"Modèle sauvegardé : {model_path}")
+
+
+if __name__ == "__main__":
+    main()
