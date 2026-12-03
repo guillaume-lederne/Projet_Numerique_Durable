@@ -28,9 +28,33 @@ def load_metrics():
     return {}
 
 
+N_PARAMS = sum(p.numel() for p in predictor.model.parameters())
+IMG_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "static", "img")
+IMG_FILES = [f for f in os.listdir(IMG_DIR) if f.endswith(".webp")] if os.path.isdir(IMG_DIR) else []
+IMG_KB = round(sum(os.path.getsize(os.path.join(IMG_DIR, f)) for f in IMG_FILES) / 1024)
+
+
 @app.route("/")
 def index():
-    return render_template("index.html", metrics=load_metrics())
+    metrics = load_metrics()
+    weakest = None
+    if metrics.get("per_class"):
+        name, stats = min(metrics["per_class"].items(), key=lambda kv: kv[1]["f1"])
+        weakest = {"name": name, **stats}
+    return render_template(
+        "index.html",
+        metrics=metrics,
+        weakest=weakest,
+        img_kb=IMG_KB,
+        img_count=len(IMG_FILES),
+        classes=list(dict.fromkeys(predictor.classes_fr.get(c, c) for c in predictor.classes)),
+        n_params=f"{N_PARAMS:,}".replace(",", " "),
+    )
+
+
+@app.errorhandler(413)
+def too_large(_):
+    return jsonify({"erreur": "Image trop lourde : 10 Mo maximum."}), 413
 
 
 @app.route("/api/predict", methods=["POST"])

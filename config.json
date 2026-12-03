@@ -17,7 +17,8 @@
     "Hiace": "Hiace",
     "Rickshaw": "Rickshaw",
     "Tractor": "Tractor",
-    "Truck": "Camion"
+    "Truck": "Camion",
+    "Motorcycle": "Moto"
   },
   "split": {
     "train": 0.7,

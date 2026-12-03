@@ -32,9 +32,9 @@ class Predictor:
         best, p = ranking[0]
         return {
             "classe": best,
-            "classe_fr": self.classes_fr[best],
+            "classe_fr": self.classes_fr.get(best, best),
             "confiance": round(p, 4),
-            "probabilites": {self.classes_fr[c]: round(v, 4) for c, v in ranking},
+            "probabilites": {self.classes_fr.get(c, c): round(v, 4) for c, v in ranking},
         }
 
 
