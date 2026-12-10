@@ -51,6 +51,7 @@ def index():
         n_params=f"{N_PARAMS:,}".replace(",", " "),
         arch=predictor.arch,
         image_size=predictor.image_size,
+        static_site=app.config.get("STATIC_SITE"),  # renseigné par build_static.py uniquement
     )
 
 

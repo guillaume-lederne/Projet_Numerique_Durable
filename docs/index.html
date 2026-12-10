@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AutoScan · reconnaître le type d'un véhicule sur une photo</title>
+<meta name="description" content="Projet étudiant EFREI : un petit réseau de neurones, sans GPU, qui reconnaît le type d'un véhicule sur une photo.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='4' fill='%230a4c95'/%3E%3Crect x='9' y='12' width='14' height='8' rx='2' fill='%23f6c600'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="static/style.css">
+</head>
+<body>
+
+<header class="top wide">
+  <a class="name" href="./">
+    <svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="4" fill="#0a4c95"/><path d="M7 9V7h4M21 7h4v2M25 23v2h-4M11 25H7v-2" stroke="#f6c600" stroke-width="2.5" fill="none"/><rect x="11" y="13" width="10" height="6" rx="1.5" fill="#fff"/></svg>
+    AutoScan
+  </a>
+  <nav><a href="#essai">Essayer</a><a href="#usages">Usages</a><a href="#modele">Le modèle</a><a href="#contact">Contact</a></nav>
+</header>
+
+<section class="intro wide">
+  <figure class="hero">
+    <img src="static/img/hero.webp" width="960" height="540" alt="Un camion rouge sur une autoroute, vu de face depuis le bord de la route">
+    <span class="box" style="left:35.5%;top:20%;width:27.5%;height:53%"><b>camion</b></span>
+  </figure>
+  <div class="text">
+    <h1>On envoie une photo de véhicule, le modèle dit de quel type il s'agit.</h1>
+    <p>AutoScan est un projet étudiant (EFREI, cours de numérique durable). L'idée&nbsp;: une caméra au bord de la route prend une photo, et un petit réseau de neurones classe le véhicule parmi 4 catégories&nbsp;: Bus, Voiture, Moto et Camion. Ça peut servir à un péage sans barrière, à l'entrée d'un parking ou au comptage du trafic.</p>
+    <p>Le modèle tourne sur un processeur ordinaire, sans carte graphique. C'était la contrainte principale du projet.</p>
+  </div>
+</section>
+
+<section class="wide">
+  <div class="plates">
+    
+    <figure>
+      <img src="static/img/bus.webp" width="480" height="360" loading="lazy" alt="Photo d'exemple : bus">
+      <figcaption>Bus</figcaption>
+    </figure>
+    
+    <figure>
+      <img src="static/img/voiture.webp" width="480" height="360" loading="lazy" alt="Photo d'exemple : voiture">
+      <figcaption>Voiture</figcaption>
+    </figure>
+    
+    <figure>
+      <img src="static/img/moto.webp" width="480" height="360" loading="lazy" alt="Photo d'exemple : moto">
+      <figcaption>Moto</figcaption>
+    </figure>
+    
+    <figure>
+      <img src="static/img/camion.webp" width="480" height="360" loading="lazy" alt="Photo d'exemple : camion">
+      <figcaption>Camion</figcaption>
+    </figure>
+    
+  </div>
+  <p class="note text">Quelques photos du jeu d'entraînement.</p>
+</section>
+
+<section id="essai" class="road">
+  <div class="text">
+    <h2>Essayer</h2>
+    
+    <p class="note">L'image est analysée directement dans votre navigateur&nbsp;: elle n'est envoyée nulle part. Le modèle (environ 6&nbsp;Mo) n'est téléchargé qu'au premier essai.</p>
+    
+    <div class="demo">
+      <label id="drop" class="drop" tabindex="0" role="button" aria-label="Choisir une photo de véhicule">
+        <input id="file" type="file" accept="image/*" hidden>
+        <img id="preview" alt="" hidden>
+        <span id="drop-text">Choisir une photo<br><small>ou la glisser ici (JPG, PNG, 10 Mo max)</small></span>
+      </label>
+      <div id="result" class="result" aria-live="polite">
+        <p class="note">Le résultat apparaîtra ici.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="usages" class="text">
+  <h2>À quoi ça peut servir</h2>
+  <dl>
+    <dt>Péages sans barrière</dt>
+    <dd>Le tarif dépend de la catégorie du véhicule. Si on la reconnaît à la caméra, plus besoin de faire arrêter les gens.</dd>
+    <dt>Parkings</dt>
+    <dd>Refuser automatiquement les bus et les camions à certains niveaux, ou appliquer un tarif selon le gabarit.</dd>
+    <dt>Collectivités</dt>
+    <dd>Compter le trafic par type de véhicule, et aider au contrôle des zones à faibles émissions.</dd>
+  </dl>
+</section>
+
+<section id="modele" class="text">
+  <h2>Le modèle</h2>
+  
+  <p>Plutôt que d'entraîner un réseau de zéro, on est parti de <strong>MobileNetV3-Small</strong>, un petit réseau conçu pour les téléphones et déjà entraîné par d'autres sur ImageNet (1,2 million d'images). Il sait déjà reconnaître des formes, des roues ou des vitres&nbsp;: on a gardé tout ça tel quel et on n'a réentraîné que sa dernière partie, celle qui décide entre bus, voiture, moto et camion. Le modèle complet fait 1 521 956 paramètres, et les images sont réduites en 224&nbsp;×&nbsp;224 pixels avant d'être analysées.</p>
+  <p>Notre premier essai, un petit réseau convolutif entraîné de zéro, plafonnait à 78&nbsp;% de bonnes réponses après 14 minutes d'entraînement. Réutiliser un modèle existant a donné de meilleurs résultats pour beaucoup moins de calcul.</p>
+  
+  <p>On l'a entraîné sur le jeu de données public <a href="https://www.kaggle.com/datasets/kaggleashwin/vehicle-type-recognition" target="_blank" rel="noopener">Vehicle Type Recognition</a> de Kaggle (400 photos).</p>
+
+  
+  <table class="specs">
+    <tr><th>Bonnes réponses sur le jeu de test</th><td>93.3&nbsp;%</td></tr>
+    <tr><th>Temps par image (CPU)</th><td>51.1&nbsp;ms</td></tr>
+    <tr><th>Durée de l'entraînement (CPU, sans carte graphique)</th><td>51&nbsp;s</td></tr>
+    <tr><th>Paramètres</th><td>1 521 956</td></tr>
+  </table>
+
+  
+  <h3>Détail par catégorie</h3>
+  <table class="perclass">
+    <thead><tr><th>Catégorie</th><th>Précision</th><th>Rappel</th><th>F1</th><th>Images de test</th></tr></thead>
+    <tbody>
+    
+      <tr><td>Bus</td><td>1.00</td><td>0.87</td><td>0.93</td><td>15</td></tr>
+    
+      <tr><td>Voiture</td><td>0.94</td><td>1.00</td><td>0.97</td><td>15</td></tr>
+    
+      <tr><td>Moto</td><td>1.00</td><td>0.93</td><td>0.97</td><td>15</td></tr>
+    
+      <tr><td>Camion</td><td>0.82</td><td>0.93</td><td>0.88</td><td>15</td></tr>
+    
+    </tbody>
+  </table>
+  
+
+  <h3>Limites</h3>
+  <p>Le jeu de test est petit, donc ces chiffres sont à prendre avec des pincettes. La catégorie la moins bien reconnue est «&nbsp;Camion&nbsp;» (F1 de 0.88). Le modèle suppose aussi qu'il y a un seul véhicule, bien visible, sur la photo&nbsp;: il n'a pas été testé sur de vraies images de caméra routière.</p>
+  
+</section>
+
+<section id="pourquoi" class="text">
+  <h2>Pourquoi si petit&nbsp;?</h2>
+  <p>On vise un usage d'environ 10 millions de prédictions par an. À ce volume, un gros modèle sur GPU consommerait beaucoup d'énergie pour un gain de précision limité. On a préféré un modèle qui tient sur un serveur modeste, quitte à perdre quelques points.</p>
+  
+  <p>Cette page suit la même logique&nbsp;: pas de police téléchargée ni de serveur de calcul, et la bibliothèque qui fait tourner le modèle n'est chargée que si on l'essaie. Les photos sont recadrées et compressées en WebP (156&nbsp;Ko pour les 5).</p>
+  
+</section>
+
+<section id="contact" class="text">
+  <h2>Contact</h2>
+  <p>Projet étudiant EFREI. Adresse de contact fictive&nbsp;: contact@autoscan-ai.fr</p>
+</section>
+
+<footer class="text">AutoScan · projet de numérique durable, EFREI, 2026</footer>
+
+<script>
+const input = document.getElementById('file');
+const drop = document.getElementById('drop');
+const preview = document.getElementById('preview');
+const dropText = document.getElementById('drop-text');
+const result = document.getElementById('result');
+
+async function send(file) {
+  if (file.type && !file.type.startsWith('image/')) { result.innerHTML = '<p class="error">Ce fichier n’est pas une image.</p>'; return; }
+  if (file.size > 10 * 1024 * 1024) { result.innerHTML = '<p class="error">Image trop lourde : 10 Mo maximum.</p>'; return; }
+  if (preview.src) URL.revokeObjectURL(preview.src);
+  preview.src = URL.createObjectURL(file);
+  preview.hidden = false;
+  dropText.hidden = true;
+  result.innerHTML = '<p class="note">Analyse…</p>';
+  try {
+    const d = await predict(file);
+    if (d.erreur) { result.innerHTML = `<p class="error">${d.erreur}</p>`; return; }
+    let rows = '';
+    for (const [c, p] of Object.entries(d.probabilites)) {
+      const pct = (p * 100).toFixed(1);
+      rows += `<div class="bar"><span>${c}</span><div><i style="width:${pct}%"></i></div><em>${pct}&nbsp;%</em></div>`;
+    }
+    result.innerHTML = `<p class="answer">${d.classe_fr}</p>
+      <p class="note">${(d.confiance * 100).toFixed(0)}&nbsp;% de confiance, calculé en ${d.temps_inference_ms}&nbsp;ms</p>${rows}`;
+  } catch (e) {
+    result.innerHTML = '<p class="error">Impossible de charger le modèle. Vérifiez votre connexion et réessayez.</p>';
+  }
+}
+
+// Version statique : le modèle ONNX tourne dans le navigateur. La bibliothèque et le modèle
+// ne sont téléchargés qu'au premier essai.
+const MODEL = {"classes": ["Bus", "Voiture", "Moto", "Camion"], "image_size": 224};
+const MEAN = [0.485, 0.456, 0.406], STD = [0.229, 0.224, 0.225];
+let session = null;
+function loadScript(src) {
+  return new Promise((ok, ko) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = ko; document.head.appendChild(s); });
+}
+async function getSession() {
+  if (!session) {
+    await loadScript('https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/ort.wasm.min.js');
+    ort.env.wasm.numThreads = 1;
+    session = await ort.InferenceSession.create('model.onnx', {executionProviders: ['wasm']});
+  }
+  return session;
+}
+async function predict(file) {
+  let bmp;
+  try { bmp = await createImageBitmap(file); } catch (e) { return {erreur: 'Fichier illisible : envoyez une image JPG ou PNG.'}; }
+  const n = MODEL.image_size;
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = n;
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#fff';  // fond blanc pour les PNG transparents, comme côté Python
+  ctx.fillRect(0, 0, n, n);
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(bmp, 0, 0, n, n);
+  const px = ctx.getImageData(0, 0, n, n).data;
+  const x = new Float32Array(3 * n * n);
+  for (let i = 0; i < n * n; i++)
+    for (let c = 0; c < 3; c++) x[c * n * n + i] = (px[i * 4 + c] / 255 - MEAN[c]) / STD[c];
+  const s = await getSession();
+  const t0 = performance.now();
+  const out = await s.run({image: new ort.Tensor('float32', x, [1, 3, n, n])});
+  const ms = performance.now() - t0;
+  const logits = Array.from(out.logits.data);
+  const m = Math.max(...logits);
+  const e = logits.map(v => Math.exp(v - m));
+  const sum = e.reduce((a, b) => a + b, 0);
+  const ranking = MODEL.classes.map((c, i) => [c, e[i] / sum]).sort((a, b) => b[1] - a[1]);
+  return {classe_fr: ranking[0][0], confiance: ranking[0][1],
+          probabilites: Object.fromEntries(ranking), temps_inference_ms: ms.toFixed(1)};
+}
+
+drop.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); input.click(); } });
+input.addEventListener('change', () => input.files[0] && send(input.files[0]));
+drop.addEventListener('dragover', e => { e.preventDefault(); drop.classList.add('over'); });
+drop.addEventListener('dragleave', () => drop.classList.remove('over'));
+drop.addEventListener('drop', e => { e.preventDefault(); drop.classList.remove('over'); if (e.dataTransfer.files[0]) send(e.dataTransfer.files[0]); });
+</script>
+</body>
+</html>

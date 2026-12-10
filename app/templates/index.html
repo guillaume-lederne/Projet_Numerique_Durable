@@ -45,7 +45,11 @@
 <section id="essai" class="road">
   <div class="text">
     <h2>Essayer</h2>
+    {% if static_site %}
+    <p class="note">L'image est analysée directement dans votre navigateur&nbsp;: elle n'est envoyée nulle part. Le modèle (environ 6&nbsp;Mo) n'est téléchargé qu'au premier essai.</p>
+    {% else %}
     <p class="note">L'image est analysée sur cette machine et n'est pas conservée.</p>
+    {% endif %}
     <div class="demo">
       <label id="drop" class="drop" tabindex="0" role="button" aria-label="Choisir une photo de véhicule">
         <input id="file" type="file" accept="image/*" hidden>
@@ -109,7 +113,11 @@
 <section id="pourquoi" class="text">
   <h2>Pourquoi si petit&nbsp;?</h2>
   <p>On vise un usage d'environ 10 millions de prédictions par an. À ce volume, un gros modèle sur GPU consommerait beaucoup d'énergie pour un gain de précision limité. On a préféré un modèle qui tient sur un serveur modeste, quitte à perdre quelques points.</p>
+  {% if static_site %}
+  <p>Cette page suit la même logique&nbsp;: pas de police téléchargée ni de serveur de calcul, et la bibliothèque qui fait tourner le modèle n'est chargée que si on l'essaie. Les photos sont recadrées et compressées en WebP ({{ img_kb }}&nbsp;Ko pour les {{ img_count }}).</p>
+  {% else %}
   <p>Cette page suit la même logique&nbsp;: pas de police téléchargée ni de bibliothèque JavaScript, et les photos sont recadrées et compressées en WebP ({{ img_kb }}&nbsp;Ko pour les {{ img_count }}).</p>
+  {% endif %}
 </section>
 
 <section id="contact" class="text">
@@ -134,12 +142,9 @@ async function send(file) {
   preview.hidden = false;
   dropText.hidden = true;
   result.innerHTML = '<p class="note">Analyse…</p>';
-  const fd = new FormData();
-  fd.append('image', file);
   try {
-    const r = await fetch('/api/predict', {method: 'POST', body: fd});
-    const d = await r.json();
-    if (!r.ok) { result.innerHTML = `<p class="error">${d.erreur}</p>`; return; }
+    const d = await predict(file);
+    if (d.erreur) { result.innerHTML = `<p class="error">${d.erreur}</p>`; return; }
     let rows = '';
     for (const [c, p] of Object.entries(d.probabilites)) {
       const pct = (p * 100).toFixed(1);
@@ -148,9 +153,61 @@ async function send(file) {
     result.innerHTML = `<p class="answer">${d.classe_fr}</p>
       <p class="note">${(d.confiance * 100).toFixed(0)}&nbsp;% de confiance, calculé en ${d.temps_inference_ms}&nbsp;ms</p>${rows}`;
   } catch (e) {
-    result.innerHTML = '<p class="error">Le serveur ne répond pas.</p>';
+    result.innerHTML = '<p class="error">{% if static_site %}Impossible de charger le modèle. Vérifiez votre connexion et réessayez.{% else %}Le serveur ne répond pas.{% endif %}</p>';
   }
 }
+{% if static_site %}
+// Version statique : le modèle ONNX tourne dans le navigateur. La bibliothèque et le modèle
+// ne sont téléchargés qu'au premier essai.
+const MODEL = {{ static_site|safe }};
+const MEAN = [0.485, 0.456, 0.406], STD = [0.229, 0.224, 0.225];
+let session = null;
+function loadScript(src) {
+  return new Promise((ok, ko) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = ko; document.head.appendChild(s); });
+}
+async function getSession() {
+  if (!session) {
+    await loadScript('https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/ort.wasm.min.js');
+    ort.env.wasm.numThreads = 1;
+    session = await ort.InferenceSession.create('model.onnx', {executionProviders: ['wasm']});
+  }
+  return session;
+}
+async function predict(file) {
+  let bmp;
+  try { bmp = await createImageBitmap(file); } catch (e) { return {erreur: 'Fichier illisible : envoyez une image JPG ou PNG.'}; }
+  const n = MODEL.image_size;
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = n;
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#fff';  // fond blanc pour les PNG transparents, comme côté Python
+  ctx.fillRect(0, 0, n, n);
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(bmp, 0, 0, n, n);
+  const px = ctx.getImageData(0, 0, n, n).data;
+  const x = new Float32Array(3 * n * n);
+  for (let i = 0; i < n * n; i++)
+    for (let c = 0; c < 3; c++) x[c * n * n + i] = (px[i * 4 + c] / 255 - MEAN[c]) / STD[c];
+  const s = await getSession();
+  const t0 = performance.now();
+  const out = await s.run({image: new ort.Tensor('float32', x, [1, 3, n, n])});
+  const ms = performance.now() - t0;
+  const logits = Array.from(out.logits.data);
+  const m = Math.max(...logits);
+  const e = logits.map(v => Math.exp(v - m));
+  const sum = e.reduce((a, b) => a + b, 0);
+  const ranking = MODEL.classes.map((c, i) => [c, e[i] / sum]).sort((a, b) => b[1] - a[1]);
+  return {classe_fr: ranking[0][0], confiance: ranking[0][1],
+          probabilites: Object.fromEntries(ranking), temps_inference_ms: ms.toFixed(1)};
+}
+{% else %}
+async function predict(file) {
+  const fd = new FormData();
+  fd.append('image', file);
+  const r = await fetch('/api/predict', {method: 'POST', body: fd});
+  return await r.json();
+}
+{% endif %}
 drop.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); input.click(); } });
 input.addEventListener('change', () => input.files[0] && send(input.files[0]));
 drop.addEventListener('dragover', e => { e.preventDefault(); drop.classList.add('over'); });
