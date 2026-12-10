@@ -1,0 +1,9 @@
+services:
+  autoscan-api:
+    build: .
+    container_name: autoscan-nas
+    restart: unless-stopped
+    ports:
+      - "5000:5000"
+    cpus: 1.5
+    mem_limit: 1024m
