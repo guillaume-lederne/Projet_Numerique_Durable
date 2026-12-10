@@ -91,6 +91,8 @@ section { padding-top: 56px; }
 .drop:hover, .drop.over, .drop:focus-visible { border-color: var(--jaune); outline: none; }
 .drop img { max-height: 320px; object-fit: contain; }
 .answer { font-size: 2.2rem; font-weight: 700; line-height: 1.1; color: var(--jaune); }
+.eco-badge { display: inline-block; margin: 8px 0 4px; padding: 3px 9px; border-radius: 3px; background: #173a2b; border: 1px solid #2e7d5b; color: #b9f3d5; font-size: .84rem; }
+.eco-badge b { color: #fff; }
 .bar { display: grid; grid-template-columns: 80px 1fr 56px; align-items: center; gap: 10px; margin-top: 8px; font-size: .92rem; }
 .bar div { background: var(--asphalte-clair); height: 8px; }
 .bar i { display: block; height: 100%; background: var(--jaune); }

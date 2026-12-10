@@ -78,7 +78,10 @@ def main():
                                   weight_decay=cfg["weight_decay"])
     scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(optimizer, T_max=cfg["epochs"])
 
-    history, best_acc = [], 0.0
+    history, best_acc, best_loss = [], 0.0, float("inf")
+    patience = cfg.get("early_stopping_patience", 0)
+    no_improve = 0
+    best_epoch = 0
     model_path = os.path.join(ROOT, cfg["model_path"])
     t0 = time.time()
     for epoch in range(1, cfg["epochs"] + 1):
@@ -87,16 +90,28 @@ def main():
         scheduler.step()
         history.append({"epoch": epoch, "train_loss": tr_loss, "train_acc": tr_acc,
                         "val_loss": va_loss, "val_acc": va_acc})
-        if va_acc >= best_acc:  # on garde le meilleur modèle sur la validation
+        improved_loss = va_loss < best_loss - 5e-4
+        if va_acc > best_acc or (va_acc == best_acc and va_loss <= best_loss):
             best_acc = va_acc
+            best_epoch = epoch
             torch.save({"state_dict": {k: v.cpu() for k, v in model.state_dict().items()}, "classes": cfg["classes"],
                         "arch": arch, "image_size": size, "dropout": cfg["dropout"], "epoch": epoch}, model_path)
+        if improved_loss:
+            best_loss = va_loss
+            no_improve = 0
+        else:
+            no_improve += 1
         print(f"Époque {epoch:02d}/{cfg['epochs']}  train {tr_loss:.3f}/{tr_acc:.2%}  val {va_loss:.3f}/{va_acc:.2%}")
+        if patience and no_improve >= patience:
+            print(f"Arrêt anticipé (early stopping) à l'époque {epoch}/{cfg['epochs']} "
+                  f"(meilleur modèle conservé : époque {best_epoch}, val {best_acc:.2%})")
+            break
 
     duration = time.time() - t0
     os.makedirs(os.path.join(ROOT, "results"), exist_ok=True)
     with open(os.path.join(ROOT, "results", "history.json"), "w") as f:
-        json.dump({"history": history, "best_val_acc": best_acc,
+        json.dump({"history": history, "best_val_acc": best_acc, "best_epoch": best_epoch,
+                   "stopped_epoch": len(history), "max_epochs": cfg["epochs"],
                    "training_time_s": round(duration, 1)}, f, indent=2)
     print(f"Meilleure précision validation : {best_acc:.2%}  -  durée {duration:.0f} s")
     print(f"Modèle sauvegardé : {model_path}")

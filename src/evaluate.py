@@ -63,6 +63,9 @@ def main():
                    "confusion_matrix": cm.tolist(), "labels": fr,
                    "inference_ms_per_image_cpu": round(per_img_ms, 1),
                    "best_val_acc": hist.get("best_val_acc"),
+                   "best_epoch": hist.get("best_epoch"),
+                   "stopped_epoch": hist.get("stopped_epoch"),
+                   "max_epochs": hist.get("max_epochs"),
                    "training_time_s": hist.get("training_time_s")}, f, indent=2, ensure_ascii=False)
     with open(os.path.join(res, "test_predictions.csv"), "w", newline="", encoding="utf-8") as f:
         w = csv.writer(f)

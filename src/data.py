@@ -21,8 +21,8 @@ def load_config():
 
 def make_split(cfg, out_csv=None):
     """Découpage stratifié 70/15/15 avec graine fixe, enregistré dans le CSV indiqué par la config
-    (data/splits.csv par défaut). S'il existe déjà, on le réutilise tel quel."""
-    out_csv = out_csv or os.path.join(ROOT, cfg.get("splits_csv", "data/splits.csv"))
+    (data/splits_kaggle.csv par défaut). S'il existe déjà, on le réutilise tel quel."""
+    out_csv = out_csv or os.path.join(ROOT, cfg.get("splits_csv", "data/splits_kaggle.csv"))
     if os.path.exists(out_csv):
         return out_csv
     rng = random.Random(cfg["seed"])
