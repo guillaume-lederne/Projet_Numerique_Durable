@@ -20,7 +20,7 @@ python src/evaluate.py               # évalue sur les 60 photos de test -> resu
 python src/predict.py image.jpg      # prédiction en ligne de commande sur une photo
 ```
 
-- **Jeu de données** : Kaggle [`kaggleashwin/vehicle-type-recognition`](https://www.kaggle.com/datasets/kaggleashwin/vehicle-type-recognition) (400 photos équilibrées, fourni dans `data/Dataset/`, découpage stratifié 70/15/15 reproductible dans `data/splits_kaggle.csv`, `seed = 42`).
+- **Jeu de données enrichi (4 800 photos, 1 200 par classe, ~90 Mo)** : fusion dédupliquée des jeux publics Kaggle ([`kaggleashwin/vehicle-type-recognition`](https://www.kaggle.com/datasets/kaggleashwin/vehicle-type-recognition), `BVCD`, `MIO-TCD`, `Marquis03`) complétée par des photos libres (Wikimedia Commons) de **ludospaces/petits utilitaires européens** (Kangoo, Berlingo, Partner, Caddy, Doblò) et de **voitures anciennes** (205, 4L, R5, Twingo 1, Clio 1, 2CV, Golf 1/2…) dans la classe `Car` afin d'éliminer les confusions de gabarit avec les camions. Découpage stratifié 70/15/15 reproductible dans `data/splits_kaggle.csv` (`seed = 42`, 3 360 train / 720 val / 720 test).
 
 ## Déploiement sur le NAS Synology DS923+ (Docker)
 

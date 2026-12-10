@@ -73,9 +73,17 @@ def main():
     print("Images d'entraînement par classe :", dict(counts))
     weights = torch.tensor([len(train_ds) / (len(cfg["classes"]) * counts[c]) for c in cfg["classes"]],
                            dtype=torch.float32, device=device)
-    criterion = nn.CrossEntropyLoss(weight=weights, label_smoothing=0.1)
-    optimizer = torch.optim.AdamW([p for p in model.parameters() if p.requires_grad], lr=cfg["learning_rate"],
-                                  weight_decay=cfg["weight_decay"])
+    criterion = nn.CrossEntropyLoss(weight=weights, label_smoothing=0.05)
+    if hasattr(model, "features") and hasattr(model, "classifier") and arch != "cnn":
+        feat_params = [p for p in model.features.parameters() if p.requires_grad]
+        head_params = [p for p in model.classifier.parameters() if p.requires_grad]
+        param_groups = [
+            {"params": feat_params, "lr": cfg["learning_rate"] * 0.3},
+            {"params": head_params, "lr": cfg["learning_rate"]},
+        ]
+    else:
+        param_groups = [{"params": [p for p in model.parameters() if p.requires_grad], "lr": cfg["learning_rate"]}]
+    optimizer = torch.optim.AdamW(param_groups, weight_decay=cfg["weight_decay"])
     scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(optimizer, T_max=cfg["epochs"])
 
     history, best_acc, best_loss = [], 0.0, float("inf")

@@ -21,12 +21,12 @@
   },
   "arch": "mobilenet_v3_small",
   "image_size": 224,
-  "batch_size": 32,
-  "epochs": 20,
-  "early_stopping_patience": 3,
-  "learning_rate": 0.001,
+  "batch_size": 64,
+  "epochs": 15,
+  "early_stopping_patience": 4,
+  "learning_rate": 0.0012,
   "weight_decay": 0.0001,
-  "dropout": 0.4,
+  "dropout": 0.3,
   "num_threads": 0,
   "model_path": "models/autoscan_mobilenet.pt"
 }

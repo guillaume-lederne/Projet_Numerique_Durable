@@ -79,7 +79,7 @@
   {% else %}
   <p>C'est un réseau convolutif volontairement petit&nbsp;: quatre blocs de convolutions, un pooling global et une seule couche dense à la fin, soit {{ n_params }} paramètres. Les images sont réduites en {{ image_size }}&nbsp;×&nbsp;{{ image_size }} pixels avant d'être analysées.</p>
   {% endif %}
-  <p>On l'a entraîné sur le jeu de données public <a href="https://www.kaggle.com/datasets/kaggleashwin/vehicle-type-recognition" target="_blank" rel="noopener">Vehicle Type Recognition</a> de Kaggle (400 photos).</p>
+  <p>On l'a entraîné sur un jeu enrichi et équilibré de <strong>4&nbsp;800 photos</strong> (1&nbsp;200 par classe) combinant les jeux publics Kaggle (<a href="https://www.kaggle.com/datasets/kaggleashwin/vehicle-type-recognition" target="_blank" rel="noopener">Vehicle Type Recognition</a>, BVCD, MIO-TCD, Marquis03) et des photos européennes de ludospaces/utilitaires légers (type Kangoo, Berlingo, Partner) et de voitures anciennes pour éviter les confusions de gabarit avec les camions.</p>
 
   {% if metrics %}
   <table class="specs">
@@ -102,7 +102,7 @@
   {% endif %}
 
   <h3>Limites</h3>
-  <p>Le jeu de test est petit (60 photos), donc ces chiffres sont à prendre avec recul.{% if weakest %} La catégorie la moins bien reconnue est «&nbsp;{{ weakest.name }}&nbsp;» (F1 de {{ "%.2f"|format(weakest.f1) }}).{% endif %} Le modèle suppose aussi qu'il y a un seul véhicule bien cadré sur la photo.</p>
+  <p>Évalué sur 720 photos de test jamais vues (180 par catégorie).{% if weakest %} La catégorie la plus délicate reste «&nbsp;{{ weakest.name }}&nbsp;» (F1 de {{ "%.2f"|format(weakest.f1) }}).{% endif %} Le modèle suppose qu'un véhicule principal est visible sur la photo.</p>
   {% endif %}
 </section>
 

@@ -45,7 +45,8 @@ def build_model(arch, num_classes, dropout=0.4, pretrained=True):
     if arch == "mobilenet_v3_small":
         from torchvision.models import MobileNet_V3_Small_Weights, mobilenet_v3_small
         m = mobilenet_v3_small(weights=MobileNet_V3_Small_Weights.DEFAULT if pretrained else None)
-        for p in m.features.parameters():
+        # On gèle les premiers blocs (filtres bas niveau) et on affinera les 4 derniers blocs + le classifieur
+        for p in m.features[:-4].parameters():
             p.requires_grad = False
         m.classifier[3] = nn.Linear(m.classifier[3].in_features, num_classes)
         return m
